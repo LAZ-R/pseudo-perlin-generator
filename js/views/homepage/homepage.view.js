@@ -19,10 +19,19 @@ let ctx;
 let startTime = 0;
 let animationFrameId = null;
 
-let SCALE = .05;
-let TIME_SCALE = 0.0005;
+let SCALE = .06;
+let TIME_SCALE = 0.0006;
 
-let COLOR_THEME = 'water';
+let COLOR_THEME = 'water'; // OR: 'lava'
+let INTERPOLATION_MODE = 'fade'; // OR: 'smoothstep'
+let interpolationFn = smoothstep;
+let NOISE_MODE = 'octaves'; // OR: 'basic'
+
+let localOffsetMap = [];
+let scaledX = [];
+let scaledY = [];
+let lastRenderTime = 0;
+const FRAME_INTERVAL = 1000 / 30;
 
 // FUNCTIONS //////////////////////////////////////////////////////////////////////////////////////
 
@@ -77,33 +86,57 @@ function setSliderSDom() {
     </div>
 
     <div class="slider-block">
-      <span><label>Scale</label> - <label id="scaleLabel">${SCALE * 100}</label></span>
-      <input type="range" min="1" max="100" value="${SCALE * 100}" oninput="onScaleChange(event)" />
+      <span><label>Scale</label> - <label id="scaleLabel">${(SCALE * 100).toFixed(0)}</label></span>
+      <input type="range" min="1" max="100" value="${(SCALE * 100).toFixed(0)}" oninput="onScaleChange(event)" />
     </div>
 
     <div class="slider-block">
-      <span><label>Time scale</label> - <label id="timeLabel">${TIME_SCALE * 10000}</label></span>
-      <input type="range" min="1" max="10" value="${TIME_SCALE * 10000}" oninput="onTimeChange(event)" />
+      <span><label>Time scale</label> - <label id="timeLabel">${(TIME_SCALE * 10000).toFixed(0)}</label></span>
+      <input type="range" min="1" max="10" value="${(TIME_SCALE * 10000).toFixed(0)}" oninput="onTimeChange(event)" />
     </div>
   `;
   document.getElementById('slidersArea').innerHTML = str;
 }
 
+function rebuildLocalOffsetMap() {
+  localOffsetMap = new Float32Array(GRID_SIZE * GRID_SIZE);
+
+  for (let y = 0; y < GRID_SIZE; y++) {
+    for (let x = 0; x < GRID_SIZE; x++) {
+      const index = y * GRID_SIZE + x;
+      localOffsetMap[index] = noise2D(x * 0.08 + 100, y * 0.08 + 100) * 0.8;
+    }
+  }
+}
+
+function rebuildScaledCoords() {
+  scaledX = new Float32Array(GRID_SIZE);
+  scaledY = new Float32Array(GRID_SIZE);
+
+  for (let x = 0; x < GRID_SIZE; x++) {
+    scaledX[x] = x * SCALE;
+  }
+
+  for (let y = 0; y < GRID_SIZE; y++) {
+    scaledY[y] = y * SCALE;
+  }
+}
+
 function onGridSizeChange(event) {
-  GRID_SIZE = event.target.value;
+  GRID_SIZE = Number(event.target.value);
   document.getElementById('gridSizeLabel').innerHTML = `${GRID_SIZE}${GRID_SIZE >= CANVAS_WIDTH / 2 ? ` - Attention perfs !` : ''}`;
   resizeCanvas();
 }
 window.onGridSizeChange = onGridSizeChange;
 
 function onScaleChange(event) {
-  SCALE = event.target.value / 100;
+  SCALE = Number(event.target.value) / 100;
   document.getElementById('scaleLabel').innerHTML = (SCALE * 100).toFixed(0);
 }
 window.onScaleChange = onScaleChange;
 
 function onTimeChange(event) {
-  TIME_SCALE = event.target.value / 10000;
+  TIME_SCALE = Number(event.target.value) / 10000;
   document.getElementById('timeLabel').innerHTML = (TIME_SCALE * 10000).toFixed(0);
 }
 window.onTimeChange = onTimeChange;
@@ -133,34 +166,55 @@ function resizeCanvas() {
   ctx.scale(dpr, dpr);
 
   CELL_SIZE = CANVAS_WIDTH / GRID_SIZE;
+  rebuildLocalOffsetMap();
 }
 
 function draw(t) {
   ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+  const colorFn = COLOR_THEME === 'lava' ? getLavaColor : getWaterColor;
 
   for (let y = 0; y < GRID_SIZE; y++) {
     for (let x = 0; x < GRID_SIZE; x++) {
-      const localOffset = noise2D(x * 0.08 + 100, y * 0.08 + 100) * 0.8;
+      const index = y * GRID_SIZE + x;
+      const localOffset = localOffsetMap[index];
+      const nx = scaledX[x];
+      const ny = scaledY[y];
+      let h = 0;
 
-      const h = noise3D(
-        x * SCALE,
-        y * SCALE,
-        t + localOffset
-      );
+      if (NOISE_MODE == 'octaves') {
+        // OCTAVES ------------------------------------------
+        h = octaveNoise3D(
+          x * SCALE,
+          y * SCALE,
+          t + localOffset,
+          4,       // octaves
+          0.5, // persistence
+          2     // lacunarity
+        );
+      } else {
+        // NOISE --------------------------------------------
 
-      // Animation : Scroll X
-      /* const h = noise2D(
-        x * SCALE + t,
-        y * SCALE
-      ); */
+        // Base animation: evolve through time
+        h = noise3D(
+          x * SCALE,
+          y * SCALE,
+          t + localOffset
+        );
 
-      // Animation : Scroll Y
-      /* const h = noise2D(
-        x * SCALE,
-        y * SCALE + t
-      ); */
+        // Animation : Scroll X
+        /* h = noise2D(
+          x * SCALE + t,
+          y * SCALE
+        ); */
 
-      ctx.fillStyle = getColorByH(h);
+        // Animation : Scroll Y
+        /* h = noise2D(
+          x * SCALE,
+          y * SCALE + t
+        ); */
+      }
+
+      ctx.fillStyle = colorFn(h);
 
       ctx.fillRect(
         x * CELL_SIZE,
@@ -173,77 +227,30 @@ function draw(t) {
 }
 
 function loop(now) {
-  const t = (now - startTime) * TIME_SCALE;
-
-  draw(t);
+  if (now - lastRenderTime >= FRAME_INTERVAL) {
+    const t = (now - startTime) * TIME_SCALE;
+    draw(t);
+    lastRenderTime = now;
+  }
 
   animationFrameId = requestAnimationFrame(loop);
 }
 
-function getColorByH(h) {
-  let colorStr = '';
+function getWaterColor(h) {
+  if (h < 0.25) return 'hsl(210, 83%, 30%)';
+  if (h < 0.50) return 'hsl(200, 80%, 33%)';
+  if (h < 0.75) return 'hsl(190, 75%, 37%)';
+  if (h < 0.90) return 'hsl(175, 55%, 60%)';
+                return 'hsl(170, 45%, 70%)';
+}
 
-  if (COLOR_THEME == 'water') {
-    if (h < 0.25) { 
-      colorStr = 'hsl(215, 85%, 29%)'; 
-    } else if (h < 0.50) { 
-      colorStr = 'hsl(200, 80%, 33%)'; 
-    } else if (h < 0.75) { 
-      colorStr = 'hsl(190, 75%, 37%)'; 
-    } else if (h < 0.9) { 
-      colorStr = 'hsl(175, 55%, 60%)'; 
-    } else { 
-      colorStr = 'hsl(170, 45%, 70%)'; 
-    }
-  } else if (COLOR_THEME == 'lava') {
-    if (h < 0.25) { 
-      colorStr = 'hsl(0, 15%, 12%)'; 
-    } else if (h < 0.50) { 
-      colorStr = 'hsl(0, 25%, 19%)'; 
-    } else if (h < 0.75) { 
-      colorStr = 'hsl(0, 75%, 37%)'; 
-    } else if (h < 0.9) { 
-      colorStr = 'hsl(30, 80%, 50%)'; 
-    } else { 
-      colorStr = 'hsl(60, 40%, 70%)'; 
-    }
-  } else {
-    colorStr = `hsl(0, 0%, ${(h * 100).toFixed(2)}%)`;
-  }
-
-  /* if (h < 0.1) {
-    colorStr = 'hsl(220, 100%, 20%)';
-  } else if (h < 0.2) {
-    colorStr = 'hsl(215, 95%, 27%)';
-  } else if (h < 0.3) {
-    colorStr = 'hsl(210, 90%, 34%)';
-  } else if (h < 0.4) {
-    colorStr = 'hsl(205, 85%, 41%)';
-  } else if (h < 0.5) {
-    colorStr = 'hsl(200, 80%, 48%)';
-  } else if (h < 0.6) {
-    colorStr = 'hsl(195, 70%, 55%)';
-  } else if (h < 0.7) {
-    colorStr = 'hsl(190, 65%, 62%)';
-  } else if (h < 0.8) {
-    colorStr = 'hsl(185, 60%, 71%)';
-  } else if (h < 0.9) {
-    colorStr = 'hsl(180, 55%, 78%)';
-  } else {
-    colorStr = 'hsl(175, 50%, 85%)';
-  } */
-
-  /* if (h < 0.3) { 
-    colorStr = 'hsl(215, 95%, 27%)'; 
-  } else if (h < 0.5) { 
-    colorStr = 'hsl(30, 25%, 70%)'; 
-  } else if (h < 0.7) { 
-    colorStr = 'hsl(150, 55%, 37%)'; 
-  } else { 
-    colorStr = 'hsl(160, 80%, 20%)'; 
-  } */
-
-  return colorStr;
+function getLavaColor(h) {
+  if (h < 0.33) return 'hsl( 0, 15%, 12%)';
+  if (h < 0.50) return 'hsl( 0, 25%, 19%)';
+  if (h < 0.66) return 'hsl( 0, 75%, 37%)';
+  if (h < 0.82) return 'hsl(20, 77%, 42%)';
+  if (h < 0.90) return 'hsl(30, 80%, 50%)';
+                return 'hsl(60, 40%, 70%)';
 }
 
 // Perlin utils ///////////////////////////////////////////////////////////////
@@ -252,8 +259,14 @@ function lerp(a, b, t) {
   return a + (b - a) * t;
 }
 
+// Fonctions d'interpolation
+
 function smoothstep(t) {
   return t * t * (3 - 2 * t);
+}
+
+function fade(t) {
+  return t * t * t * (t * (t * 6 - 15) + 10);
 }
 
 // pseudo-random déterministe à partir de coordonnées entières
@@ -306,9 +319,10 @@ function noise3D(x, y, z) {
   const sy = y - y0;
   const sz = z - z0;
 
-  const u = smoothstep(sx);
-  const v = smoothstep(sy);
-  const w = smoothstep(sz);
+  const u = interpolationFn(sx);
+  const v = interpolationFn(sy);
+  const w = interpolationFn(sz);
+  
 
   const n000 = hash3D(x0, y0, z0);
   const n100 = hash3D(x1, y0, z0);
@@ -328,4 +342,25 @@ function noise3D(x, y, z) {
   const iy1 = lerp(ix01, ix11, v);
 
   return lerp(iy0, iy1, w);
+}
+
+function octaveNoise3D(x, y, z, octaves = 4, persistence = 0.5, lacunarity = 2) {
+  let value = 0;
+  let amplitude = 1;
+  let frequency = 1;
+  let amplitudeSum = 0;
+
+  for (let i = 0; i < octaves; i++) {
+    value += noise3D(
+      x * frequency,
+      y * frequency,
+      z * frequency
+    ) * amplitude;
+
+    amplitudeSum += amplitude;
+    amplitude *= persistence;
+    frequency *= lacunarity;
+  }
+
+  return value / amplitudeSum;
 }
