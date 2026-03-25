@@ -1,0 +1,86 @@
+.page-container.generator-page {
+  position: relative;
+  background-color: transparent;
+  border-radius: 0px 0px 16px 16px;
+  padding: var(--horizontal-padding) var(--horizontal-padding);
+  gap: 16px;
+
+  .find-buttons-group {
+    display: flex; gap: 8px; width: 100%;
+
+    .lzr-button {
+      margin: 0;
+      padding: 0;
+    }
+  }
+
+  .lzr-button {
+    height: calc(calc(100svh - 100svw - var(--height--header) - var(--height--tab-bar) - calc(2 * 16px) - 16px - 16px) / 3);
+    &.browse-button {
+      height: calc(calc(100svh - 100svw - var(--height--header) - var(--height--tab-bar) - calc(2 * 16px) - calc(3 * 16px)) / 4);
+    }
+  }
+
+}
+
+
+#nicknameInput {
+  font-family: 'consolas';
+  font-size: 16px;
+  width: 150px;
+}
+
+.fish-score {
+  position: absolute;
+  bottom: 0;
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 16px;
+  /* background-color: hsla(0, 0%, 100%, .2); */
+
+  &.progress {
+    --progress: 33%;
+    transition: background .2s linear;
+    background: linear-gradient(90deg,hsla(0, 0%, 100%, .2) 0%,hsla(0, 0%, 100%, .2) var(--progress),hsla(0, 0%, 100%, 0) var(--progress), hsla(0, 0%, 100%, 0) 100%);
+    /* &::before {
+      position: absolute;
+      min-width: var(--progress);
+      min-height: 100%;
+      background-color: white;
+    } */
+  }
+}
+
+.batch-results {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: flex-start;
+  padding: 16px;
+  margin-top: auto;
+  gap: 16px;
+  background-color: hsla(0, 0%, 100%, .2);
+  height: 100%;
+
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    th {
+      border-bottom: 1px solid black;
+      text-align: end;
+      &:not(:last-of-type) {
+        padding: 8px;
+      }
+    }
+    td {
+      border-bottom: 1px solid black;
+      text-align: end;
+
+      &:not(:last-of-type) {
+        padding: 8px;
+      }
+    }
+  }
+}

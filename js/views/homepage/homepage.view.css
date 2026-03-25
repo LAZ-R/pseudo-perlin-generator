@@ -1,0 +1,35 @@
+#myCanvas {
+  min-width: 100svw; width: 100svw; max-width: 100svw;
+  min-height: 100svw; height: 100svw; max-height: 100svw;
+  aspect-ratio: 1/1;
+}
+
+
+.sliders-area {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: flex-start;
+  width: 100%;
+  gap: 8px;
+
+  .slider-block {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: flex-start;
+    width: 100%;
+
+    input[type="range"] {
+      width: 100%;
+    }
+  }
+}
+
+.buttons-area {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  gap: 8px;
+}
