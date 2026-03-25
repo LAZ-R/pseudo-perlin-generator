@@ -132,6 +132,7 @@ window.onGridSizeChange = onGridSizeChange;
 function onScaleChange(event) {
   SCALE = Number(event.target.value) / 100;
   document.getElementById('scaleLabel').innerHTML = (SCALE * 100).toFixed(0);
+  resizeCanvas();
 }
 window.onScaleChange = onScaleChange;
 
