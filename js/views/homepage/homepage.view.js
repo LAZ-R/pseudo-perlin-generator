@@ -31,14 +31,14 @@ let localOffsetMap = [];
 let scaledX = [];
 let scaledY = [];
 let lastRenderTime = 0;
-const FRAME_INTERVAL = 1000 / 30;
+const FRAME_INTERVAL = 1000 / 30; // 30fps
 
 // FUNCTIONS //////////////////////////////////////////////////////////////////////////////////////
 
 export function render() {
   // Set HEADER layout
   if (isPhone || isTablet) {
-    HEADER_TITLE.innerHTML = APP_NAME;
+    HEADER_TITLE.innerHTML = `${APP_NAME} - ${APP_VERSION}`;
   }
   if (isLaptopOrUp) {
     HEADER_TITLE.innerHTML = APP_NAME;
@@ -49,13 +49,13 @@ export function render() {
   <canvas id="myCanvas"></canvas>
 
   <div class="page-container">
-    <span>Sliders</span>
-    <div id="slidersArea" class="sliders-area"></div>
+    <strong>Sliders</strong>
+    <div id="slidersArea" class="sliders-area lzr-margin-bottom"></div>
 
-    <span>Color theme</span>
+    <strong>Color theme</strong>
     <div id="buttonsArea" class="buttons-area">
-      <button onclick="onColorThemeClick('water')">Water</button>
-      <button onclick="onColorThemeClick('lava')">Lava</button>
+      <button class="lzr-button" onclick="onColorThemeClick('water')">Water</button>
+      <button class="lzr-button" onclick="onColorThemeClick('lava')">Lava</button>
     </div>
   </div>
   `;
@@ -124,7 +124,7 @@ function rebuildScaledCoords() {
 
 function onGridSizeChange(event) {
   GRID_SIZE = Number(event.target.value);
-  document.getElementById('gridSizeLabel').innerHTML = `${GRID_SIZE}${GRID_SIZE >= CANVAS_WIDTH / 2 ? ` - Attention perfs !` : ''}`;
+  document.getElementById('gridSizeLabel').innerHTML = `${GRID_SIZE}${GRID_SIZE > 128 ? ` - <span style="color: var(--color--error);">Attention perfs !</span>` : ''}`;
   resizeCanvas();
 }
 window.onGridSizeChange = onGridSizeChange;
@@ -167,6 +167,7 @@ function resizeCanvas() {
 
   CELL_SIZE = CANVAS_WIDTH / GRID_SIZE;
   rebuildLocalOffsetMap();
+  rebuildScaledCoords();
 }
 
 function draw(t) {
@@ -184,8 +185,8 @@ function draw(t) {
       if (NOISE_MODE == 'octaves') {
         // OCTAVES ------------------------------------------
         h = octaveNoise3D(
-          x * SCALE,
-          y * SCALE,
+          nx,
+          ny,
           t + localOffset,
           4,       // octaves
           0.5, // persistence
@@ -196,21 +197,21 @@ function draw(t) {
 
         // Base animation: evolve through time
         h = noise3D(
-          x * SCALE,
-          y * SCALE,
+          nx,
+          ny,
           t + localOffset
         );
 
         // Animation : Scroll X
         /* h = noise2D(
-          x * SCALE + t,
-          y * SCALE
+          nx + t,
+          ny
         ); */
 
         // Animation : Scroll Y
         /* h = noise2D(
-          x * SCALE,
-          y * SCALE + t
+          nx,
+          ny + t
         ); */
       }
 

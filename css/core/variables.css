@@ -552,7 +552,7 @@
 
   /* header height */
   --height--header: if(
-    /* PHONE */ media(width < 767px):  64px;
+    /* PHONE */ media(width < 767px):  32px;
     /* TABLET */media(width < 1280px): 64px;
     /* LAPTOP */media(width < 1920px): 64px;
     /* DESKTOP */ else:                64px;
@@ -573,7 +573,7 @@
 
   /* menu mobile height */
   --height--tab-bar: if(
-    /* PHONE */ media(width < 767px):  64px;
+    /* PHONE */ media(width < 767px):  0px;
     /* TABLET */media(width < 1280px): 64px;
     /* LAPTOP */media(width < 1920px): 0px;
     /* DESKTOP */ else:                0px;
